@@ -1,0 +1,58 @@
+# Build IPA không cần Mac: bấm Run là GitHub tự dựng máy macOS, biên dịch, xuất ra file .ipa
+# Cách dùng: copy toàn bộ file này vào  .github/workflows/build-ios.yml  trong repo đã fork, rồi vào tab Actions -> Build iOS IPA -> Run workflow
+name: Build iOS IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      fix_layout:
+        description: "Áp bản vá giao diện trên điện thoại (khuyên bật)"
+        type: boolean
+        default: true
+      version:
+        description: "Số phiên bản, để trống thì lấy theo Cargo.toml"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    steps:
+      - name: Lấy mã nguồn
+        uses: actions/checkout@v4
+
+      - name: Cài Rust và target iOS
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - name: Cache bản biên dịch
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native
+          key: aarch64-apple-ios
+
+      - name: Áp bản vá giao diện
+        if: ${{ inputs.fix_layout }}
+        shell: bash
+        run: |
+          echo 'ZGlmZiAtLWdpdCBhL25hdGl2ZS9zcmMvbGliLnJzIGIvbmF0aXZlL3NyYy9saWIucnMKaW5kZXggN2YzZTljMC4uZWUyNTkyMCAxMDA2NDQKLS0tIGEvbmF0aXZlL3NyYy9saWIucnMKKysrIGIvbmF0aXZlL3NyYy9saWIucnMKQEAgLTM1Niw2ICszNTYsOSBAQCBpbXBsIEFwcGxpY2F0aW9uSGFuZGxlciBmb3IgQXBwIHsKICAgICAgICAgICAgIH0KICAgICAgICAgICAgIFdpbmRvd0V2ZW50OjpNb3ZlZChfKSA9PiByLmNocm9tZV9wcmVzc2VkID0gTm9uZSwKICAgICAgICAgICAgIFdpbmRvd0V2ZW50OjpSZXNpemVkKHNpemUpID0+IHsKKyAgICAgICAgICAgICAgICAvLyBvbiBhbiBpcGhvbmUgdGhpcyBldmVudCBjYXJyaWVzIHRoZSBzYWZlIGFyZWEsIHNtYWxsZXIgdGhhbiB0aGUgbGF5ZXIgdGhlIGFwcCBkcmF3cworICAgICAgICAgICAgICAgIC8vIGludG8sIHNvIHRoZSBzdXJmYWNlIHRha2VzIHRoZSBzYW1lIHNpemUgdGhlIGZyYW1lIGxvb3AgZHJhd3Mgd2l0aCBpbnN0ZWFkCisgICAgICAgICAgICAgICAgbGV0IHNpemUgPSBpZiBjZmchKHRhcmdldF9vcyA9ICJpb3MiKSB7IHN1cmZhY2Vfc2l6ZSgmd2luZG93KSB9IGVsc2UgeyBzaXplIH07CiAgICAgICAgICAgICAgICAgaWYgc2l6ZS53aWR0aCA9PSAwIHx8IHNpemUuaGVpZ2h0ID09IDAgewogICAgICAgICAgICAgICAgICAgICByLm1pbmltaXplZCA9IHRydWU7CiAgICAgICAgICAgICAgICAgICAgIHIuc3luY19iYWNrZ3JvdW5kX3N0YXRlKCk7CkBAIC0xMDcwLDcgKzEwNzMsNyBAQCBpbXBsIFJ1bm5pbmcgewogCiAgICAgZm4gZnJhbWVfaW5uZXIoJm11dCBzZWxmKSB7CiAgICAgICAgIGxldCBTb21lKHdpbmRvdykgPSBzZWxmLndpbmRvdy5jbG9uZSgpLmZpbHRlcih8X3wgIXNlbGYuaXNfaGlkZGVuKCkpIGVsc2UgeyByZXR1cm4gfTsKLSAgICAgICAgbGV0IHNpemUgPSBzdXJmYWNlX3NpemUoJndpbmRvdyk7CisgICAgICAgIGxldCBtdXQgc2l6ZSA9IHN1cmZhY2Vfc2l6ZSgmd2luZG93KTsKICAgICAgICAgLy8gc2tpcCBkcmF3aW5nIGJlZm9yZSBhbnkgcXVldWUgd3JpdGVzIHdoZW4gbWluaW1pc2VkIHNvIHN0YWdpbmcgYnVmZmVycyBuZXZlciBwaWxlIHVwCiAgICAgICAgIGlmIHNpemUud2lkdGggPT0gMCB8fCBzaXplLmhlaWdodCA9PSAwIHx8IHdpbmRvdy5pc19taW5pbWl6ZWQoKSA9PSBTb21lKHRydWUpIHsKICAgICAgICAgICAgIHNlbGYubWluaW1pemVkID0gdHJ1ZTsKQEAgLTExMDMsNiArMTEwNiwyMSBAQCBpbXBsIFJ1bm5pbmcgewogICAgICAgICAgICAgXyA9PiByZXR1cm4sCiAgICAgICAgIH07CiAKKyAgICAgICAgLy8gdGhlIGRyYXdhYmxlIGp1c3QgYWNxdWlyZWQgaXMgdGhlIG9uZSB0cnV0aCBmb3IgdGhlIGxheW91dCBhbmQgdGhlIHN1cmZhY2UgYWxpa2U6IHdpbml0CisgICAgICAgIC8vIHJlcG9ydHMgYW4gaXBob25lJ3Mgd2luZG93IHNpemUgZGlmZmVyZW50bHkgZnJvbSB3aGF0IHRoZSBsYXllciBjYW4gYWN0dWFsbHkgcHJlc2VudCwgYW5kCisgICAgICAgIC8vIGEgc3VyZmFjZSBsZWZ0IGF0IHRoZSBzbWFsbGVyIG9mIHRoZSB0d28gbGV0dGVyYm94ZXMgdGhlIGZyYW1lIGFuZCBjdXRzIG9mZiBpdHMgZmFyIGVkZ2VzCisgICAgICAgIHNpemUgPSB7CisgICAgICAgICAgICBsZXQgZHJhd2FibGUgPSBmcmFtZS50ZXh0dXJlLnNpemUoKTsKKyAgICAgICAgICAgIHdpbml0OjpkcGk6OlBoeXNpY2FsU2l6ZTo6bmV3KGRyYXdhYmxlLndpZHRoLm1heCgxKSwgZHJhd2FibGUuaGVpZ2h0Lm1heCgxKSkKKyAgICAgICAgfTsKKyAgICAgICAgaWYgc2VsZi5jb25maWcud2lkdGggIT0gc2l6ZS53aWR0aCB8fCBzZWxmLmNvbmZpZy5oZWlnaHQgIT0gc2l6ZS5oZWlnaHQgeworICAgICAgICAgICAgc2VsZi5jb25maWcud2lkdGggPSBzaXplLndpZHRoOworICAgICAgICAgICAgc2VsZi5jb25maWcuaGVpZ2h0ID0gc2l6ZS5oZWlnaHQ7CisgICAgICAgICAgICBpZiBsZXQgU29tZShzdXJmYWNlKSA9ICZzZWxmLnN1cmZhY2UgeworICAgICAgICAgICAgICAgIGNvbmZpZ3VyZV9zdXJmYWNlKHN1cmZhY2UsICZzZWxmLmdwdS5kZXZpY2UsICZzZWxmLmNvbmZpZyk7CisgICAgICAgICAgICB9CisgICAgICAgIH0KKwogICAgICAgICBsZXQgbm93ID0gSW5zdGFudDo6bm93KCk7CiAgICAgICAgIGxldCBkdCA9IChub3cgLSBzZWxmLmxhc3RfZnJhbWUpLmFzX3NlY3NfZjMyKCkubWluKDAuMSk7CiAgICAgICAgIHNlbGYubGFzdF9mcmFtZSA9IG5vdzsKZGlmZiAtLWdpdCBhL25hdGl2ZS9zcmMvc2hlbGwvcGhvbmUucnMgYi9uYXRpdmUvc3JjL3NoZWxsL3Bob25lLnJzCmluZGV4IGZkNGEyZWIuLjEwZDY1ZDggMTAwNjQ0Ci0tLSBhL25hdGl2ZS9zcmMvc2hlbGwvcGhvbmUucnMKKysrIGIvbmF0aXZlL3NyYy9zaGVsbC9waG9uZS5ycwpAQCAtNDYsNyArNDYsOSBAQCBwdWIoc3VwZXIpIGZuIGZvb3RfdG9wKHNoZWxsOiAmU2hlbGwsIG06ICZNZXRyaWNzKSAtPiBmMzIgewogCiAvLyB0aGUgcGlsbCBzaXRzIGp1c3QgYWJvdmUgdGhlIGhvbWUgYmFyLCBhbmQgb24gYSBwaG9uZSB3aXRob3V0IG9uZSBpdCBrZWVwcyBhIHNtYWxsIGdhcCBmcm9tIHRoZSBlZGdlCiBmbiBuYXZfcmVjdChtOiAmTWV0cmljcykgLT4gUmVjdCB7Ci0gICAgbGV0IGJlbG93ID0gKG0uc2FmZV9ib3R0b20gLSA4LjApLm1heCgxMi4wKTsKKyAgICAvLyBhbiBpcGhvbmUgdGhhdCByZXBvcnRzIG5vIHNhZmUgYXJlYSBzdGlsbCBrZWVwcyBpdHMgaG9tZSBiYXIsIHNvIHRoZSBwaWxsIG5ldmVyIHNpdHMgb24gaXQKKyAgICBsZXQgc2FmZV9ib3R0b20gPSBpZiBtLnNhZmVfYm90dG9tID4gMS4wIHsgbS5zYWZlX2JvdHRvbSB9IGVsc2UgeyAzNC4wIH07CisgICAgbGV0IGJlbG93ID0gKHNhZmVfYm90dG9tIC0gOC4wKS5tYXgoMTIuMCk7CiAgICAgUmVjdDo6bmV3KFNJREUsIG0uaGVpZ2h0IC0gYmVsb3cgLSBOQVZfSCwgbS53aWR0aCAtIFNJREUgKiAyLjAsIE5BVl9IKQogfQogCg==' | base64 -d > "$RUNNER_TEMP/ios-phone-layout.patch"
+          git apply --verbose "$RUNNER_TEMP/ios-phone-layout.patch" \
+            || git apply -3 "$RUNNER_TEMP/ios-phone-layout.patch" \
+            || echo "::warning::Bản vá không áp được vào bản mã mới nhất, build bản gốc"
+
+      - name: Biên dịch ra .ipa
+        shell: bash
+        env:
+          MOCHY_VERSION: ${{ inputs.version }}
+        run: bash scripts/build-ios.sh --release
+
+      - name: Đóng gói artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mochy-unsigned-ipa
+          path: dist/Mochy-*-ios.ipa
+          if-no-files-found: error
